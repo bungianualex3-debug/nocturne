@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nocturne</title>
+<meta name="description" content="Your subscriptions, after dark. A private, offline ledger of everything you pay for.">
+<meta name="theme-color" content="#06080f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nocturne">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true">
+  <div class="sky-glow sky-glow-a"></div>
+  <div class="sky-glow sky-glow-b"></div>
+</div>
+
+<main id="app">
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view active" id="view-dashboard">
+    <header class="masthead" data-reveal>
+      <div class="masthead-title">
+        <span class="moon" aria-hidden="true"></span>
+        <h1>Nocturne</h1>
+      </div>
+      <p class="masthead-sub" id="masthead-date"></p>
+    </header>
+
+    <div class="hero" data-reveal>
+      <p class="hero-label">Every month, the night collects</p>
+      <p class="hero-amount"><span id="hero-monthly">0</span><span class="hero-ccy">RON</span></p>
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <span class="hero-meta-num" id="hero-yearly">—</span>
+          <span class="hero-meta-cap">per year</span>
+        </div>
+        <div class="hero-meta-sep"></div>
+        <div class="hero-meta-item">
+          <span class="hero-meta-num" id="hero-count">—</span>
+          <span class="hero-meta-cap">active</span>
+        </div>
+        <div class="hero-meta-sep"></div>
+        <div class="hero-meta-item">
+          <span class="hero-meta-num" id="hero-daily">—</span>
+          <span class="hero-meta-cap">RON / day</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chapter" data-reveal>
+      <h2 class="chapter-title">Coming up<span class="chapter-hint">next 7 days</span></h2>
+      <div id="upcoming-list" class="upcoming"></div>
+    </div>
+
+    <div class="chapter" data-reveal>
+      <h2 class="chapter-title">Where it goes</h2>
+      <div class="breakdown card">
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Spending by category">
+            <g id="donut-segs" transform="rotate(-90 100 100)"></g>
+          </svg>
+          <div class="donut-center">
+            <span class="donut-center-num" id="donut-total">—</span>
+            <span class="donut-center-cap">RON / mo</span>
+          </div>
+        </div>
+        <ul id="donut-legend" class="legend"></ul>
+      </div>
+    </div>
+
+    <div class="chapter" data-reveal>
+      <h2 class="chapter-title">Quick stats</h2>
+      <div class="stat-row">
+        <div class="card stat-card" id="stat-expensive">
+          <span class="stat-cap">Heaviest</span>
+          <span class="stat-main">—</span>
+          <span class="stat-sub">—</span>
+        </div>
+        <div class="card stat-card" id="stat-next">
+          <span class="stat-cap">Next renewal</span>
+          <span class="stat-main">—</span>
+          <span class="stat-sub">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chapter footer-note" data-reveal>
+      <p>All data lives on this device. Nothing leaves it.</p>
+    </div>
+  </section>
+
+  <!-- ============ SUBSCRIPTIONS ============ -->
+  <section class="view" id="view-subs">
+    <header class="masthead compact">
+      <h1>Subscriptions</h1>
+      <p class="masthead-sub" id="subs-summary"></p>
+    </header>
+
+    <div class="toolbar">
+      <div class="chip-row" id="filter-cats"></div>
+      <div class="toolbar-line">
+        <div class="seg" id="filter-status" role="tablist">
+          <button class="seg-btn active" data-status="all" role="tab">All</button>
+          <button class="seg-btn" data-status="active" role="tab">Active</button>
+          <button class="seg-btn" data-status="paused" role="tab">Paused</button>
+        </div>
+        <label class="sort-wrap">
+          <span class="sr-only">Sort by</span>
+          <select id="sort-select">
+            <option value="cost">Cost, high → low</option>
+            <option value="date">Next payment</option>
+            <option value="name">Name A → Z</option>
+            <option value="category">Category</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div id="sub-list" class="sub-list"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings">
+    <header class="masthead compact">
+      <h1>Settings</h1>
+      <p class="masthead-sub">Rates, categories &amp; your data</p>
+    </header>
+
+    <div class="chapter">
+      <h2 class="chapter-title">Exchange rates<span class="chapter-hint">→ RON</span></h2>
+      <div class="card">
+        <div id="rate-list"></div>
+        <div class="rate-actions">
+          <button class="btn ghost" id="btn-add-currency">+ Add currency</button>
+          <button class="btn ghost" id="btn-refresh-rates">↻ Refresh online</button>
+        </div>
+        <p class="fine" id="rates-updated"></p>
+      </div>
+    </div>
+
+    <div class="chapter">
+      <h2 class="chapter-title">Categories</h2>
+      <div class="card">
+        <div id="category-list" class="cat-edit-list"></div>
+        <button class="btn ghost" id="btn-add-category">+ Add category</button>
+      </div>
+    </div>
+
+    <div class="chapter">
+      <h2 class="chapter-title">Motion</h2>
+      <div class="card">
+        <label class="switch-row">
+          <span>Calm mode<small>Reduce animation &amp; effects</small></span>
+          <input type="checkbox" id="toggle-calm" class="switch">
+        </label>
+      </div>
+    </div>
+
+    <div class="chapter">
+      <h2 class="chapter-title">Your data</h2>
+      <div class="card">
+        <button class="btn ghost" id="btn-export">↓ Export backup (JSON)</button>
+        <button class="btn ghost" id="btn-import">↑ Import backup</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="btn ghost danger" id="btn-wipe">Erase everything</button>
+        <p class="fine">Backups are plain JSON files. Keep one somewhere safe.</p>
+      </div>
+    </div>
+
+    <div class="chapter" id="install-chapter" hidden>
+      <h2 class="chapter-title">Install</h2>
+      <div class="card">
+        <button class="btn primary" id="btn-install">Add Nocturne to home screen</button>
+      </div>
+    </div>
+
+    <div class="chapter footer-note">
+      <p>Nocturne · offline · yours</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav class="tabbar" aria-label="Main">
+  <button class="tab active" data-view="view-dashboard" aria-label="Dashboard">
+    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+    <span>Tonight</span>
+  </button>
+  <button class="fab" id="btn-add" aria-label="Add subscription">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+  <button class="tab" data-view="view-subs" aria-label="Subscriptions">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Ledger</span>
+  </button>
+  <button class="tab" data-view="view-settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" stroke-width="2"/><path stroke-width="2" stroke-linecap="round" d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+    <span>Tune</span>
+  </button>
+</nav>
+
+<!-- ============ EDITOR SHEET ============ -->
+<div class="sheet-backdrop" id="sheet-backdrop"></div>
+<div class="sheet" id="editor-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheet-title">New subscription</h2>
+    <button class="sheet-close" id="btn-sheet-close" aria-label="Close">✕</button>
+  </div>
+  <form id="editor-form" class="sheet-body" novalidate>
+    <input type="hidden" id="f-id">
+
+    <label class="field">
+      <span>Name *</span>
+      <input type="text" id="f-name" required placeholder="Netflix, Claude, gym…" autocomplete="off">
+    </label>
+
+    <div class="field-row">
+      <label class="field grow">
+        <span>Amount *</span>
+        <input type="number" id="f-amount" required min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+      </label>
+      <label class="field">
+        <span>Currency *</span>
+        <select id="f-currency"></select>
+      </label>
+    </div>
+
+    <div class="field-row">
+      <label class="field grow">
+        <span>Billing cycle *</span>
+        <select id="f-cycle">
+          <option value="monthly">Monthly</option>
+          <option value="yearly">Yearly</option>
+          <option value="weekly">Weekly</option>
+          <option value="quarterly">Quarterly</option>
+          <option value="custom">Every N days…</option>
+        </select>
+      </label>
+      <label class="field" id="f-days-wrap" hidden>
+        <span>Days</span>
+        <input type="number" id="f-days" min="1" step="1" inputmode="numeric" placeholder="30">
+      </label>
+    </div>
+
+    <div class="field-row">
+      <label class="field grow">
+        <span>Next payment *</span>
+        <input type="date" id="f-next" required>
+      </label>
+      <label class="field grow">
+        <span>Category</span>
+        <select id="f-category"></select>
+      </label>
+    </div>
+
+    <label class="switch-row card-lite">
+      <span>Active<small>Paused subscriptions don't count in totals</small></span>
+      <input type="checkbox" id="f-active" class="switch" checked>
+    </label>
+
+    <details class="more">
+      <summary>More details</summary>
+      <div class="field-row">
+        <label class="field">
+          <span>Emoji / icon</span>
+          <input type="text" id="f-emoji" maxlength="4" placeholder="✦" autocomplete="off">
+        </label>
+        <label class="field grow">
+          <span>Accent</span>
+          <div class="swatches" id="f-swatches"></div>
+        </label>
+      </div>
+      <label class="field">
+        <span>Payment method</span>
+        <input type="text" id="f-method" placeholder="Visa •• 4421" autocomplete="off">
+      </label>
+      <div class="field-row">
+        <label class="field grow">
+          <span>Started on</span>
+          <input type="date" id="f-start">
+        </label>
+      </div>
+      <label class="field">
+        <span>URL</span>
+        <input type="url" id="f-url" placeholder="https://" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Notes</span>
+        <textarea id="f-notes" rows="2" placeholder="Shared with…, cancel before…"></textarea>
+      </label>
+    </details>
+
+    <div class="sheet-actions">
+      <button type="submit" class="btn primary grow" id="btn-save">Save</button>
+    </div>
+    <div class="sheet-actions" id="edit-only-actions" hidden>
+      <button type="button" class="btn ghost grow" id="btn-toggle-pause">Pause</button>
+      <button type="button" class="btn ghost danger grow" id="btn-delete">Delete</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
